@@ -1,6 +1,6 @@
 ---
 name: chapter-notes-builder
-description: Turns an uploaded textbook chapter (PDF) into colour-coded revision notes in a fixed three-part layout — a blue "Chapter Insights" explainer, a green "Solutions" section (answers to the textbook's own questions) and a red "Practice Questions" section (all with answers) — delivered as PDF and DOCX, optionally with the chapter's maps and diagrams copied in. Use whenever a student uploads a school textbook chapter and asks for notes, study notes, revision notes, a chapter summary, "notes like the last one", or a solved chapter. ALWAYS begin with the intake questions in section 1; the first question lets the user switch this skill off.
+description: Turns an uploaded textbook chapter (PDF) into colour-coded revision notes in a fixed three-part layout — a blue "Chapter Insights" explainer, a green "Solutions" section (answers to the textbook's own questions) and a red "Practice Questions" section (all with answers) — delivered as a PDF and/or an editable Word file (the user chooses), optionally with the chapter's maps and diagrams copied in. Use whenever a student uploads a school textbook chapter and asks for notes, study notes, revision notes, a chapter summary, "notes like the last one", or a solved chapter. ALWAYS begin with the intake questions in section 1; the first question lets the user switch this skill off.
 ---
 
 # Colour-Coded Chapter Notes Builder
@@ -28,7 +28,7 @@ Colours belong to the **content type**, not the letter. If a section is switched
 * Answer 1 → go on to the next step.
 * If the user's message already says plainly that they want this format (e.g. "make the notes in the usual colour format"), treat Q1 as answered "1" and don't ask it.
 
-### Questions 2–4 — ask together in ONE message, numbered, each answerable with a digit or a word
+### Questions 2–5 — ask together in ONE message, numbered, each answerable with a digit or a word
 > **2. Textbook solutions** — Should I solve the textbook's own questions (the in-text prompts like "Let's Explore / Think About It" and the end-of-chapter questions)?  Yes / No
 >
 > **3. Practice questions** — Do you want practice questions in the document?
@@ -38,12 +38,15 @@ Colours belong to the **content type**, not the letter. If a section is switched
 > 4. Both — my bank plus AI-generated ones
 >
 > **4. Maps and figures** — Should I copy the maps, diagrams and figures from your PDF into the notes, next to the topics they explain?  Yes / No
+>
+> **5. File format** — Do you want the finished notes as a PDF, a Word (.docx) file, or both? (Making and checking both uses more time and more of this conversation's budget, so pick one if you can.)
+> 1. PDF only  2. Word (.docx) only  3. Both
 
 Rules for intake
 * Use the host's tappable-choice / multiple-choice tool if it has one; otherwise a plain numbered message. Never more than these questions.
-* Skip any question the user has already answered in their message. If they reply "you decide" / "all", use the defaults: Q2 Yes · Q3 option 2 · Q4 Yes (only if the chapter actually has maps/figures).
+* Skip any question the user has already answered in their message. If they reply "you decide" / "all", use the defaults: Q2 Yes · Q3 option 2 · Q4 Yes (only if the chapter actually has maps/figures) · Q5 PDF only.
 * If they pick Q3 option 3 or 4 and have not supplied the bank yet, ask them to attach or paste it, then wait.
-* After the answers, state the plan in ONE line ("Building: Insights + Solutions + AI practice questions + figures") and build. No further confirmation questions.
+* After the answers, state the plan in ONE line ("Building: Insights + Solutions + AI practice questions + figures, as a PDF") and build. No further confirmation questions.
 
 | Q2 | Q3 | Result |
 |---|---|---|
@@ -191,11 +194,12 @@ If figures can't be extracted (no code, or can't view images): add a grey `FIGUR
 ## 8. Build, check, deliver
 
 Build
-* With code execution: Node + `docx` (npm) using Appendix A, or an equivalent library. One script, content in arrays, one build call. Output `{Chapter_Title}_Notes.docx`, then convert to PDF with LibreOffice (`soffice --headless --convert-to pdf`).
+* With code execution: Node + `docx` (npm) using Appendix A, or an equivalent library. One script, content in arrays, one build call. The DOCX is always built first (`{Chapter_Title}_Notes.docx`); convert it to PDF with LibreOffice (`soffice --headless --convert-to pdf`) only if the user chose PDF or both — or temporarily, to check the pages, when they chose Word only.
+* Save tokens: build once, convert once, and only open the files the user asked for. Don't present, re-render or re-verify a format the user didn't choose.
 * Page breaks: give the first element of each new section `pageBreakBefore` (helper `pageBreakPara()`); never insert a stray empty paragraph or a page-break run before it (this produces blank pages).
 * Only `**bold**` inline markup exists in the helpers; single `*asterisks*` print literally — don't use them. Use plain text for foreign terms/diacritics (UTF-8 is fine).
 
-Check (render PDF → images → look at the pages, at least the first page, every section's first page, every figure page, and the last page)
+Check (render the PDF to images and look at the pages — at least the first page, every section's first page, every figure page and the last page; for a Word-only request render a temporary PDF just for this check and don't deliver it)
 - [ ] Colours and banners as specified; sections re-lettered correctly for the answers given
 - [ ] No blank pages, no clipped boxes/figures, no literal `**` or `*`
 - [ ] Boxes never touch each other; captions sit with their figures
@@ -205,7 +209,7 @@ Check (render PDF → images → look at the pages, at least the first page, eve
 - [ ] No invented personal info or local data
 
 Deliver
-* Give the **PDF** as the main file and the **DOCX** (editable) alongside it. Name: `{Chapter_Title}_Notes.pdf/.docx`.
+* Deliver exactly what Q5 asked for: **PDF only**, **Word only**, or **both**. Name: `{Chapter_Title}_Notes.pdf` / `.docx`. Don't hand over the other format "just in case".
 * The chat reply is short: what's inside (sections and counts), assumptions made, and anything skipped (e.g. "no end-of-chapter questions found", "figure 1.7 not included"). No long recap of the notes.
 * Several chapters in one conversation: repeat the intake only if the user changes their preferences; otherwise reuse the same choices and say so in one line.
 
@@ -497,4 +501,4 @@ if (WANT.practice !== "none") {
 }
 H.buildDoc(c, "Chapter Title — Notes", "Chapter_Title_Notes.docx");
 ```
-Run: `node build.js` → then `soffice --headless --convert-to pdf Chapter_Title_Notes.docx`.
+Run: `node build.js` → then, only if the user wants a PDF (Q5 = PDF or both): `soffice --headless --convert-to pdf Chapter_Title_Notes.docx`.
