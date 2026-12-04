@@ -1,6 +1,6 @@
 ---
 name: chapter-notes-builder
-description: Turns an uploaded textbook chapter (PDF) into colour-coded revision notes in a fixed three-part layout — a blue "Chapter Insights" explainer, a green "Solutions" section (answers to the textbook's own questions) and a red "Practice Questions" section (all with answers) — delivered as a PDF and/or an editable Word file (the user chooses), optionally with the chapter's maps and diagrams copied in. Use whenever a student uploads a school textbook chapter and asks for notes, study notes, revision notes, a chapter summary, "notes like the last one", or a solved chapter. ALWAYS begin with the intake questions in section 1; the first question lets the user switch this skill off.
+description: Turns an uploaded textbook chapter (PDF) into colour-coded revision notes in a fixed three-part layout — a blue "Chapter Insights" explainer, a green "Solutions" section (answers to the textbook's own questions) and a red "Practice Questions" section (all with answers) — delivered as a PDF and/or an editable Word file (the user chooses), optionally with the chapter's maps and diagrams copied in. Use whenever a student uploads a school textbook chapter and asks for notes, study notes, revision notes, a chapter summary, "notes like the last one", or a solved chapter. ALWAYS begin with the intake questions in section 1 — they are compulsory even when the host is in an auto-run / turbo / no-confirmation mode (Claude Code, Antigravity or any IDE agent); the first question lets the user switch this skill off.
 ---
 
 # Colour-Coded Chapter Notes Builder
@@ -19,6 +19,14 @@ Colours belong to the **content type**, not the letter. If a section is switched
 ---
 
 ## 1. Intake — ask BEFORE doing any work
+
+> ### ⚠ MANDATORY EVEN IN TURBO / AUTO-RUN MODE
+> Some hosts (Claude Code with auto-accept, Antigravity or other IDE agents in "turbo", "auto-run", "YOLO", "no request/review" mode, or any headless run) are configured never to stop and ask. **This skill overrides that for the intake questions below — and only for them.**
+> * **Stop and ask the intake questions (Q1–Q5) before any other action** — before reading the PDF, running commands, writing files or building anything. The only thing you may do first is confirm the uploaded file exists.
+> * Use the host's ask-the-user tool if it has one (e.g. a question / multiple-choice tool). If it has none, **print the questions as a normal message and end your turn** with no further tool calls; the user's reply is your answer. Ending the turn is how you wait.
+> * **Never answer them yourself.** Auto-run mode, an empty reply, a timeout, or "continue" is **not** an answer and is **not** permission to use defaults. Defaults apply only if the user explicitly says "you decide" / "use defaults" / "all of it".
+> * Answers given earlier in the *same conversation* by the user may be reused (say so in one line). Do not infer answers from earlier sessions, file names or the mode itself.
+> * Everything else stays autonomous: no permission prompts, no "shall I proceed?", no clarifying questions about content, layout or wording — pick sensible choices and build. After the answers arrive, run to the end without stopping.
 
 ### Question 1 — ask it alone, first
 > **Do you want me to use my colour-coded notes format for this (blue explainer · green solutions · red practice questions), or should I skip this format and just handle your request normally?**
@@ -207,6 +215,7 @@ Check (render the PDF to images and look at the pages — at least the first pag
 - [ ] Every textbook question solved (if Q2) · every practice question has a solution (if Q3)
 - [ ] MCQ keys verified and varied · numbers/dates match the chapter
 - [ ] No invented personal info or local data
+- [ ] The intake answers came from the user (or an explicit "you decide"), never from the mode or a guess
 
 Deliver
 * Deliver exactly what Q5 asked for: **PDF only**, **Word only**, or **both**. Name: `{Chapter_Title}_Notes.pdf` / `.docx`. Don't hand over the other format "just in case".
