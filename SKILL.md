@@ -78,7 +78,7 @@ Rules for intake
 
 ## 3. Document specification (tool-agnostic)
 
-Page: **A4**, margins **0.625 in (900 twips)** all round. Font **Calibri**. Running header (centred, italic, 8 pt, grey `888888`, thin navy rule under it): "{Chapter title} — Notes". Footer: centred page number, 9 pt, `666666`. Each section starts on a new page; a section never starts with a blank page.
+Page: **A4**, margins **0.625 in (900 twips)** all round, Calibri throughout. The top bar and bottom bar are specified exactly in **3a**. Each section starts on a new page; a section never starts with a blank page.
 
 ### Palette (use exactly)
 | Role | Hex |
@@ -109,6 +109,33 @@ Chapter title 16 pt bold · section banner 13 pt bold white on colour (full-widt
 | MCQ | question; options on one line as `(a) … (b) … (c) … (d) …`; then `Answer: (x)` |
 | Case study | scenario in a title-only red box, then `(i) (ii) (iii)` questions each followed by **Ans:** |
 | Two boxes/tables in a row | always put a small gap between them (`gap()`), otherwise they fuse |
+
+### 3a. Page furniture — the top bar and the bottom bar (use exactly)
+
+```
+ ┌───────────────────────────────────────────────────────────────┐
+ │        Chapter Title — Notes                  ← running header, EVERY page
+ │ ───────────────────────────────────────────  ← thin navy rule under it
+ │ Class VIII        Social Science        Unit / Book name        ← title strip, FIRST PAGE ONLY
+ │ ═══════════════════════════════════════════  ← navy rule under the strip
+ │          CH4 – CHAPTER TITLE IN CAPITALS       ← chapter title, first page only
+ │ ───────────────────────────────────────────  ← heavier navy rule under the title
+ │ ███ SECTION A : CHAPTER INSIGHTS ███          ← section banner (Section A starts right here on page 1)
+ │   … body …
+ │                         7                      ← footer, EVERY page: page number only
+ └───────────────────────────────────────────────────────────────┘
+```
+
+| Element | Exact value |
+|---|---|
+| Page / margins | A4 = 11906 × 16838 twips; margins top, bottom, left, right = **900** twips (0.625 in); header distance = footer distance = **708** twips (0.49 in); text width = **10106** twips |
+| **Running header** (top bar, every page including page 1, in the header part — not in the body) | text = `{Chapter title as printed in the book} — Notes` (no "CH4", no student/teacher name, no date); centred; Calibri *italic* **8 pt**; colour `888888`; paragraph bottom border: single, **0.5 pt**, colour `16345C` |
+| **Title strip** (first page only, in the body, directly under the header) | one-row, 3-column table, **no borders except the bottom**: widths 3369 / 3368 / 3369 twips; left cell = class (`Class VIII`, left-aligned), middle = subject (`Social Science`, centred), right = unit or book name copied from the textbook's own running head (`Tapestry of the Past`, `Land and the People`, right-aligned); Calibri **bold 10 pt**, black; bottom border single **0.75 pt** `16345C`; 80 twips space under the text |
+| **Chapter title** (first page only) | `CH{n} – {TITLE IN CAPITALS}` (en dash); centred; Calibri bold **16 pt**; colour `16345C`; 120 twips before, 200 after; bottom border single **1.5 pt** `16345C` |
+| **Footer** (bottom bar, every page) | the **page number only**: centred; Calibri **9 pt**; colour `666666`; no rule, no "Page x of y", no text, no logo |
+| First page | running header → title strip → chapter title → Section A banner. No cover page, no table of contents, no blank first page |
+
+The helpers in Appendix A already do all of this (`headerRowTable`, `chapterTitle`, `buildDoc`). If you use another library, reproduce these values exactly.
 
 ---
 
@@ -197,6 +224,22 @@ How (needs code execution + the ability to look at images)
 
 If figures can't be extracted (no code, or can't view images): add a grey `FIGURE — Fig. n.n, textbook p. N` placeholder box where each figure belongs and tell the user.
 
+### 7a. Use the page well — never leave a gap because something didn't fit (applies to the whole document)
+
+The usual failure: a figure (or table) is taller than the room left on the page, the renderer moves it whole to the next page and leaves a large blank band behind. Prevent and repair it like this.
+
+1. **Keep content flowing.** Figures are ordinary inline paragraphs. No page-break-before on anything except a section's first block. "Keep with next" only for figure→its caption, question→its answer, and heading→its first paragraph. Boxes may split across pages (do not mark them "cannot split"); table rows should not split.
+2. **Lead-ins before tables/boxes.** Put a one-line paragraph between a heading and a table or box that follows it. Some renderers ignore keep-with-next before a table and strand the heading alone at the bottom of a page.
+3. **Measure.** After building the PDF run `check_gaps.py` (Appendix D). It lists every page that ends with a blank band bigger than ≈ 12 % of the page (ignoring the end of a section and the last page) and tells you how many pixels of room there are.
+4. **Repair in this order, then rebuild and re-check** (at most 3 rounds; stop when no gap > 12 %):
+   1. **Shrink to fit** — if `room_px ÷ the figure's current height ≥ 0.65` and the figure stays ≥ 300 px wide, set its max height to `room_px − 10` (caption included).
+   2. **Pull text up** — move the figure to after the next paragraph, bullet group or box *inside the same topic*, so text fills the gap and the figure starts the next page. Never move a figure to a different topic.
+   3. **Pair figures** — put two small or portrait figures side by side with `figureRow` (each ≤ 260 px wide), which saves a whole figure height.
+   4. **Swap order** of a figure and a following short box/table in the same topic.
+5. Leave about 10 px slack — Word paginates slightly differently from LibreOffice, so never squeeze a figure to the last pixel.
+6. Gaps are allowed only at the end of a section (before the next banner) and on the last page.
+7. Finally look for: a heading alone at the bottom of a page · a caption separated from its figure · a one-line orphan at the top of a page.
+
 ---
 
 ## 8. Build, check, deliver
@@ -204,12 +247,15 @@ If figures can't be extracted (no code, or can't view images): add a grey `FIGUR
 Build
 * With code execution: Node + `docx` (npm) using Appendix A, or an equivalent library. One script, content in arrays, one build call. The DOCX is always built first (`{Chapter_Title}_Notes.docx`); convert it to PDF with LibreOffice (`soffice --headless --convert-to pdf`) only if the user chose PDF or both — or temporarily, to check the pages, when they chose Word only.
 * Save tokens: build once, convert once, and only open the files the user asked for. Don't present, re-render or re-verify a format the user didn't choose.
+* After converting, run `check_gaps.py` (Appendix D) and fix wasted space per section 7a before the visual check.
 * Page breaks: give the first element of each new section `pageBreakBefore` (helper `pageBreakPara()`); never insert a stray empty paragraph or a page-break run before it (this produces blank pages).
 * Only `**bold**` inline markup exists in the helpers; single `*asterisks*` print literally — don't use them. Use plain text for foreign terms/diacritics (UTF-8 is fine).
 
 Check (render the PDF to images and look at the pages — at least the first page, every section's first page, every figure page and the last page; for a Word-only request render a temporary PDF just for this check and don't deliver it)
 - [ ] Colours and banners as specified; sections re-lettered correctly for the answers given
 - [ ] No blank pages, no clipped boxes/figures, no literal `**` or `*`
+- [ ] Top bar (running header + first-page title strip + chapter title) and bottom bar (page number only) exactly as in 3a
+- [ ] `check_gaps.py` reports no wasted gaps; no heading stranded at the bottom of a page; every figure sits with its caption
 - [ ] Boxes never touch each other; captions sit with their figures
 - [ ] Every chapter heading, glossary term and summary point is covered in Section A
 - [ ] Every textbook question solved (if Q2) · every practice question has a solution (if Q3)
@@ -366,6 +412,16 @@ function figure(path, caption, maxW = 540, maxH = 400) {
   if (caption) out.push(new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 140 }, children: [new TextRun({ text: caption, italics: true, size: 18, color: "555555", font: FONT })] }));
   return out;
 }
+// Two or three small figures side by side (borderless table) — use to fill width and save vertical space.
+// items = [{ path, caption, maxH }]; each figure is limited to its share of the page width.
+function figureRow(items) {
+  const n = items.length, cellW = Math.floor(CONTENT_WIDTH / n);
+  const none = { style: BorderStyle.NONE, size: 0, color: "FFFFFF" };
+  return new Table({ width: { size: cellW * n, type: WidthType.DXA }, columnWidths: items.map(() => cellW),
+    borders: { top: none, bottom: none, left: none, right: none, insideHorizontal: none, insideVertical: none },
+    rows: [new TableRow({ children: items.map(it => new TableCell({ width: { size: cellW, type: WidthType.DXA }, verticalAlign: VerticalAlign.BOTTOM,
+      margins: { left: 60, right: 60 }, children: figure(it.path, it.caption, Math.floor(540 / n) - 10, it.maxH || 300) })) })] });
+}
 // Used when a figure cannot be extracted: keeps the reader pointed at the textbook.
 const figurePlaceholder = (label) => coloredBox({ title: `FIGURE — ${label}`, titleColor: "555555", fill: "F2F2F2", border: "AAAAAA", lines: [], isBullets: false });
 
@@ -383,7 +439,7 @@ function buildDoc(children, runningTitle, outPath) {
     numbering: { config: [
       { reference: "notes-bullets", levels: [{ level: 0, format: LevelFormat.BULLET, text: "●", alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 460, hanging: 260 } } } }] },
       { reference: "box-bullets", levels: [{ level: 0, format: LevelFormat.BULLET, text: "▪", alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 320, hanging: 220 } } } }] }] },
-    sections: [{ properties: { page: { margin: { top: 900, bottom: 900, left: 900, right: 900 } } },
+    sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 900, bottom: 900, left: 900, right: 900, header: 708, footer: 708 } } },
       headers: { default: new Header({ children: [new Paragraph({ border: { bottom: { style: BorderStyle.SINGLE, size: 4, color: COLORS.navy } }, alignment: AlignmentType.CENTER,
         children: [new TextRun({ text: runningTitle, size: 16, color: "888888", font: FONT, italics: true })] })] }) },
       footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ children: [PageNumber.CURRENT], size: 18, font: FONT, color: "666666" })] })] }) },
@@ -394,7 +450,7 @@ function buildDoc(children, runningTitle, outPath) {
 }
 
 module.exports = { COLORS, CONTENT_WIDTH, parseInline, bullet, para, spacer, gap, pageBreakPara, chapterTitle, sectionBanner, subHeading, miniHeading,
-  coloredBox, keyTerms, factBox, caseBox, dataTable, qBlock, mcq, caseStudy, figure, figurePlaceholder, headerRowTable, buildDoc };
+  coloredBox, keyTerms, factBox, caseBox, dataTable, qBlock, mcq, caseStudy, figure, figureRow, figurePlaceholder, headerRowTable, buildDoc };
 ```
 
 ## Appendix B — `crop_figures.py` (cutting figures out of the PDF)
@@ -477,8 +533,11 @@ c.push(H.para("Explanation with **key ideas in bold**."));
 c.push(H.keyTerms(["**Term:** definition from the margin glossary."]));
 c.push(H.gap());
 c.push(H.factBox("DON'T MISS OUT", ["A fun fact from the chapter."]));
+c.push(H.para("One-line lead-in before a table or box."));
 c.push(H.dataTable(["Type", "Example"], [["A", "x"], ["B", "y"]], [3000, 7106]));
 if (WANT.figures) c.push(...H.figure("figs/fig1_5.jpg", "Fig. 1.5. Caption from the book.", 520, 380));
+// Two small figures side by side (saves vertical space):
+// c.push(H.figureRow([{ path: "figs/a.jpg", caption: "Fig. A.", maxH: 300 }, { path: "figs/b.jpg", caption: "Fig. B.", maxH: 300 }]));
 c.push(H.subHeading("Before We Move On …", C.insights));
 c.push(H.bullet("Summary point from the chapter."));
 
@@ -511,3 +570,48 @@ if (WANT.practice !== "none") {
 H.buildDoc(c, "Chapter Title — Notes", "Chapter_Title_Notes.docx");
 ```
 Run: `node build.js` → then, only if the user wants a PDF (Q5 = PDF or both): `soffice --headless --convert-to pdf Chapter_Title_Notes.docx`.
+
+## Appendix D — `check_gaps.py` (find wasted space on a page)
+Needs `poppler-utils` and Python `pillow`, `numpy`. Run on the converted PDF: `python3 check_gaps.py Chapter_Title_Notes.pdf` (optional second argument = threshold, default 0.12).
+
+```python
+#!/usr/bin/env python3
+"""check_gaps.py — find pages that end with a large blank area (wasted space), e.g. when a figure was pushed to the next page.
+Usage:  python3 check_gaps.py notes.pdf [threshold=0.12]
+Prints one line per problem page:  page, gap as a fraction of page height, and the room in px (96 dpi) you have to work with.
+Ignores the last page and pages followed by a section banner (blue/green/red bar) because those gaps are intentional."""
+import subprocess, sys, glob, os, tempfile, numpy as np
+from PIL import Image
+
+BANNERS = [(0x1F, 0x6F, 0xB2), (0x2E, 0x8B, 0x57), (0xC0, 0x39, 0x2B)]
+BODY_BOTTOM = (16838 - 900) / 16838      # where the text area ends (fraction of page height)
+BODY_TOP = 0.06
+
+def starts_with_banner(a):
+    h, w, _ = a.shape
+    top = a[int(h * 0.04):int(h * 0.16), int(w * 0.08):int(w * 0.92)].astype(int)
+    for col in BANNERS:
+        close = (np.abs(top - np.array(col)).sum(axis=2) < 60).mean(axis=1)
+        if (close > 0.7).any(): return True
+    return False
+
+def main(pdf, thr=0.12):
+    tmp = tempfile.mkdtemp()
+    subprocess.run(["pdftoppm", "-r", "40", "-png", pdf, f"{tmp}/pg"], check=True)
+    pages = sorted(glob.glob(f"{tmp}/pg-*.png"))
+    arrs = [np.array(Image.open(p).convert("RGB")) for p in pages]
+    bad = 0
+    for i, a in enumerate(arrs[:-1]):
+        h = a.shape[0]
+        body = a[int(h * BODY_TOP):int(h * BODY_BOTTOM)]
+        rows = np.where((body.min(axis=2) < 235).mean(axis=1) > 0.004)[0]
+        last = (int(h * BODY_TOP) + (rows.max() if len(rows) else 0)) / h
+        gap = BODY_BOTTOM - last
+        if gap > thr and not starts_with_banner(arrs[i + 1]):
+            bad += 1
+            print(f"page {i + 1}: blank {gap:.0%} of the page at the bottom  -> about {int(gap * 1123) - 40} px of room")
+    print("OK: no wasted gaps" if not bad else f"{bad} page(s) with wasted space")
+
+if __name__ == "__main__":
+    main(sys.argv[1], float(sys.argv[2]) if len(sys.argv) > 2 else 0.12)
+```
